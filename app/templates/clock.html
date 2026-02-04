@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Time Tracker - Scheduler</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .clock-card { max-width: 500px; margin: 50px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); text-align: center; }
+        #timer { font-size: 3rem; font-weight: bold; font-family: monospace; margin: 20px 0; color: #333; }
+        .history-section { max-width: 800px; margin: 30px auto; }
+    </style>
+</head>
+<body>
+
+<div class="container mt-4">
+    <a href="/" class="btn btn-outline-secondary mb-3">← Back to Calendar</a>
+    
+    <div class="clock-card">
+        <h2 id="status-text">Ready to Work</h2>
+        <div id="timer">00:00:00</div>
+        <button id="toggle-btn" class="btn btn-primary btn-lg w-100" onclick="toggleClock()">Loading...</button>
+        <p id="start-label" class="text-muted mt-3 small"></p>
+    </div>
+
+    <div class="history-section">
+        <h3>Recent Shifts</h3>
+        <table class="table table-striped bg-white shadow-sm rounded">
+            <thead>
+                <tr>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Duration</th>
+                </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let timerInterval;
+
+    async function updateStatus() {
+        const response = await fetch('/api/clock/status');
+        const data = await response.json();
+        const btn = document.getElementById('toggle-btn');
+        const statusText = document.getElementById('status-text');
+        const startLabel = document.getElementById('start-label');
+
+        if (data.is_clocked_in) {
+            btn.innerText = "Clock Out";
+            btn.className = "btn btn-danger btn-lg w-100";
+            statusText.innerText = "Currently Working";
+            startLabel.innerText = "Shift started at: " + new Date(data.start_time).toLocaleTimeString();
+            startTimer(data.start_time);
+        } else {
+            btn.innerText = "Clock In";
+            btn.className = "btn btn-primary btn-lg w-100";
+            statusText.innerText = "Ready to Work";
+            startLabel.innerText = "";
+            stopTimer();
+        }
+        updateHistory();
+    }
+
+    async function toggleClock() {
+        await fetch('/api/clock/toggle', { method: 'POST' });
+        updateStatus();
+    }
+
+    async function updateHistory() {
+        const response = await fetch('/api/clock/history');
+        const logs = await response.json();
+        const body = document.getElementById('history-body');
+        body.innerHTML = logs.map(log => `
+            <tr>
+                <td>${new Date(log.start_time).toLocaleString()}</td>
+                <td>${log.end_time ? new Date(log.end_time).toLocaleString() : '<span class="badge bg-success">Active</span>'}</td>
+                <td>${log.duration || '--'}</td>
+            </tr>
+        `).join('');
+    }
+
+    function startTimer(startTime) {
+        clearInterval(timerInterval);
+        const start = new Date(startTime).getTime();
+        timerInterval = setInterval(() => {
+            const now = new Date().getTime();
+            const diff = now - start;
+            const h = Math.floor(diff / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            document.getElementById('timer').innerText = 
+                `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+        document.getElementById('timer').innerText = "00:00:00";
+    }
+
+    updateStatus();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<div class="bg-white p-4 rounded shadow w-96">
+    <h2 class="text-lg font-bold mb-2">Add Event</h2>
+
+    <form 
+      action="/api/events"
+      method="post"
+      onsubmit="handleEventSaved(event)"
+    >
+        <label class="block mb-1">Title</label>
+        <input type="text" name="title" class="w-full border p-1 mb-2" required>
+
+        <label class="block mb-1">Type</label>
+        <select name="type" class="w-full border p-1 mb-2">
+            <option value="appointment">Appointment</option>
+            <option value="meeting">Meeting</option>
+            <option value="break">Break</option>
+            <option value="paid_leave">Paid Leave</option>
+            <option value="sick">Sick</option>
+        </select>
+
+        <label class="block mb-1">Start Time</label>
+        <input type="datetime-local" name="start_time" class="w-full border p-1 mb-2" required>
+
+        <label class="block mb-1">End Time</label>
+        <input type="datetime-local" name="end_time" class="w-full border p-1 mb-2" required>
+
+        <button type="submit" class="bg-blue-600 text-white px-3 py-1 rounded">
+            Save
+        </button>
+    </form>
+</div>

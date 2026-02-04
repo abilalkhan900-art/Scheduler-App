@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Scheduler</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+    <style>
+        body { background-color: #f8f9fa; }
+        #calendar { max-width: 1000px; margin: 20px auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        /* Style for Weekend Gray-out */
+        .fc-day-sat, .fc-day-sun { background-color: #f0f0f0 !important; }
+    </style>
+</head>
+<body>
+
+<div class="container text-center mt-4">
+    <h1>Scheduler</h1>
+    <div class="clock-section">
+        <div class="card d-inline-block p-3 shadow-sm">
+            <span id="clock-status-label">Status: Loading...</span>
+            <a href="/clock-page" class="btn btn-sm btn-outline-primary ms-3">Go to Clock In/Out</a>
+        </div>
+    </div>
+</div>
+
+<div id="calendar"></div>
+
+<div class="modal fade" id="eventModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form id="eventForm" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Entry</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label">Title</label>
+            <input type="text" name="title" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Type</label>
+            <select name="type" class="form-select">
+                <option value="appointment">Appointment (Green)</option>
+                <option value="internal">Internal Meeting (Blue)</option>
+                <option value="bathroom">Bathroom Break (Yellow)</option>
+                <option value="break">Normal Break (Orange)</option>
+                <option value="dinner">Dinner Break (Brown)</option>
+                <option value="sick">Sick Leave (Pink)</option>
+                <option value="unpaid">Unpaid Time Off (Red)</option>
+            </select>
+        </div>
+        <div class="mb-3 form-check">
+            <input type="checkbox" name="all_day" class="form-check-input" id="allDayCheck">
+            <label class="form-check-label" for="allDayCheck">Whole Day Off</label>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Start Time</label>
+            <input type="datetime-local" name="start_time" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">End Time</label>
+            <input type="datetime-local" name="end_time" class="form-control" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-primary w-100">Save to Calendar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const calendarEl = document.getElementById('calendar');
+        const modalEl = new bootstrap.Modal(document.getElementById('eventModal'));
+        const eventForm = document.getElementById('eventForm');
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            events: '/api/events',
+            selectable: true,
+            dayMaxEvents: true, // "Expand" day if too many events
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            // Apply Colors based on type
+            eventDataTransform: function(event) {
+                const colors = {
+                    'bathroom': '#ffffcc', 'internal': '#cce5ff', 
+                    'appointment': '#d4edda', 'break': '#fff3cd', 
+                    'dinner': '#efebe9', 'sick': '#f8d7da', 'unpaid': '#ff5252'
+                };
+                event.backgroundColor = colors[event.type.toLowerCase()] || '#3788d8';
+                event.textColor = '#333';
+                event.borderColor = 'rgba(0,0,0,0.1)';
+                return event;
+            },
+            select: function(info) {
+                eventForm.start_time.value = info.startStr.slice(0, 16);
+                eventForm.end_time.value = info.endStr.slice(0, 16);
+                modalEl.show();
+            }
+        });
+        calendar.render();
+
+        eventForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                title: eventForm.title.value,
+                type: eventForm.type.value,
+                start_time: eventForm.start_time.value,
+                end_time: eventForm.end_time.value,
+                all_day: eventForm.all_day.checked
+            };
+            
+            const response = await fetch('/api/events', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                modalEl.hide();
+                calendar.refetchEvents();
+                eventForm.reset();
+            }
+        };
+    });
+</script>
+</body>
+</html>
