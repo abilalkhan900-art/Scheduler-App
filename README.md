@@ -8,7 +8,7 @@ Clone the repository:
 
 Bash
 
-git clone https://github.com/your-username/scheduler-app.git
+git clone https://github.com/abilalkhan900-art/Scheduler-App.git
 cd scheduler-app
 Launch with Docker Compose:
 
